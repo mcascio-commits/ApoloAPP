@@ -18,65 +18,122 @@ def index():
     salles = Salle.query.filter_by(actif=True).order_by(Salle.nom).all()
     groupes = Groupe.query.filter_by(actif=True).order_by(Groupe.nom).all()
 
-    # Étiquettes à placer : une par attribution (groupe + prof)
-    etiquettes = []
+    # Étiquettes regroupées par catégorie (niveau + accompagnement)
+    # Chaque étiquette = une attribution (groupe + prof)
+    categories = {}  # nom_categorie -> liste d'étiquettes
+
     for g in groupes:
-        nb_places = Placement.query.filter_by(groupe_id=g.id).count()
+        cat = g.niveau.nom if g.niveau else 'Sans niveau'
+        categories.setdefault(cat, [])
         if g.attributions:
             for a in g.attributions:
-                etiquettes.append({
-                    'type': 'attribution',
-                    'attribution_id': a.id,
-                    'groupe_id': g.id,
-                    'professeur_id': a.professeur_id,
-                    'label_groupe': g.nom,
-                    'label_prof': a.professeur.nom_complet,
-                    'couleur': g.couleur,
-                    'heures': float(a.heures)
+                # Nombre de placements de ce cours précis (groupe+prof)
+                nb_places = Placement.query.filter_by(
+                    groupe_id=g.id, professeur_id=a.professeur_id,
+                    type_accompagnement=None
+                ).count()
+                complet = nb_places >= float(a.heures)
+                categories[cat].append({
+                    'type': 'attribution', 'attribution_id': a.id,
+                    'groupe_id': g.id, 'professeur_id': a.professeur_id,
+                    'label_groupe': g.nom, 'label_prof': a.professeur.nom_complet,
+                    'couleur': g.couleur, 'heures': float(a.heures),
+                    'places': nb_places, 'complet': complet,
+                    'type_accompagnement': None
                 })
         else:
-            etiquettes.append({
-                'type': 'groupe',
-                'attribution_id': None,
-                'groupe_id': g.id,
-                'professeur_id': None,
-                'label_groupe': g.nom,
-                'label_prof': '(sans prof)',
-                'couleur': g.couleur,
-                'heures': g.nb_periodes
+            nb_places = Placement.query.filter_by(groupe_id=g.id, type_accompagnement=None).count()
+            complet = nb_places >= g.nb_periodes
+            categories[cat].append({
+                'type': 'groupe', 'attribution_id': None,
+                'groupe_id': g.id, 'professeur_id': None,
+                'label_groupe': g.nom, 'label_prof': '(sans prof)',
+                'couleur': g.couleur, 'heures': g.nb_periodes,
+                'places': nb_places, 'complet': complet,
+                'type_accompagnement': None
             })
+
+    # Catégorie Accompagnement : profs avec heures d'accompagnement
+    accomp = []
+    for p in Professeur.query.filter_by(actif=True).order_by(Professeur.nom).all():
+        if float(p.heures_accomp_natation) > 0:
+            nb = Placement.query.filter_by(professeur_id=p.id, type_accompagnement='natation').count()
+            accomp.append({
+                'type': 'accompagnement', 'attribution_id': None,
+                'groupe_id': None, 'professeur_id': p.id,
+                'label_groupe': '🏊 Natation', 'label_prof': p.nom_complet,
+                'couleur': '#0891b2', 'heures': float(p.heures_accomp_natation),
+                'places': nb, 'complet': nb >= float(p.heures_accomp_natation),
+                'type_accompagnement': 'natation'
+            })
+        if float(p.heures_accomp_escalade) > 0:
+            nb = Placement.query.filter_by(professeur_id=p.id, type_accompagnement='escalade').count()
+            accomp.append({
+                'type': 'accompagnement', 'attribution_id': None,
+                'groupe_id': None, 'professeur_id': p.id,
+                'label_groupe': '🧗 Escalade', 'label_prof': p.nom_complet,
+                'couleur': '#ea580c', 'heures': float(p.heures_accomp_escalade),
+                'places': nb, 'complet': nb >= float(p.heures_accomp_escalade),
+                'type_accompagnement': 'escalade'
+            })
+    if accomp:
+        categories['Accompagnement'] = accomp
+
+    # Ordonner les catégories : niveaux par ordre, puis Accompagnement
+    niveaux_ordre = {n.nom: n.ordre for n in __import__('models').Niveau.query.all()}
+    def cat_key(nom):
+        if nom == 'Accompagnement':
+            return (9999, nom)
+        return (niveaux_ordre.get(nom, 998), nom)
+    categories_ordonnees = [(k, categories[k]) for k in sorted(categories.keys(), key=cat_key)]
 
     # Placements existants
     placements = Placement.query.filter_by(annee_scolaire=ANNEE_SCOLAIRE).all()
     placements_data = []
     for p in placements:
         placements_data.append({
-            'id': p.id,
-            'jour': p.jour,
-            'plage_id': p.plage_id,
-            'salle_id': p.salle_id,
-            'groupe_id': p.groupe_id,
-            'professeur_id': p.professeur_id,
-            'label_groupe': p.groupe.nom if p.groupe else '?',
+            'id': p.id, 'jour': p.jour, 'plage_id': p.plage_id, 'salle_id': p.salle_id,
+            'groupe_id': p.groupe_id, 'professeur_id': p.professeur_id,
+            'label_groupe': (p.groupe.nom if p.groupe else (
+                '🏊 Natation' if p.type_accompagnement == 'natation' else
+                '🧗 Escalade' if p.type_accompagnement == 'escalade' else '?')),
             'label_prof': p.professeur.nom_complet if p.professeur else '',
             'label_salle': p.salle.nom if p.salle else '',
-            'couleur': p.groupe.couleur if p.groupe else '#185fa5',
-            'a_conflit': p.a_conflit,
-            'note_conflit': p.note_conflit
+            'couleur': p.groupe.couleur if p.groupe else (
+                '#0891b2' if p.type_accompagnement == 'natation' else
+                '#ea580c' if p.type_accompagnement == 'escalade' else '#185fa5'),
+            'a_conflit': p.a_conflit, 'note_conflit': p.note_conflit,
+            'type_accompagnement': p.type_accompagnement
         })
 
     return render_template('grille/index.html',
         plages=plages, salles=salles, groupes=groupes, jours=JOURS,
-        etiquettes=etiquettes, placements=placements_data,
+        categories=categories_ordonnees, placements=placements_data,
         vue=vue, salle_id=salle_id)
+
+
+def _to_int(v):
+    if v is None or v == '':
+        return None
+    try:
+        return int(v)
+    except (ValueError, TypeError):
+        return None
 
 
 def _verifier_conflits(groupe_id, professeur_id, salle_id, jour, plage_id, exclure_placement_id=None):
     """Retourne la liste des conflits détectés pour un placement."""
     conflits = []
 
-    plage = Plage.query.get(plage_id)
-    groupe = Groupe.query.get(groupe_id)
+    # Conversion en int (le navigateur envoie des strings, PostgreSQL exige des int)
+    groupe_id = _to_int(groupe_id)
+    professeur_id = _to_int(professeur_id)
+    salle_id = _to_int(salle_id)
+    plage_id = _to_int(plage_id)
+    exclure_placement_id = _to_int(exclure_placement_id)
+
+    plage = Plage.query.get(plage_id) if plage_id else None
+    groupe = Groupe.query.get(groupe_id) if groupe_id else None
 
     # Placements existants sur le même créneau (jour + plage)
     q = Placement.query.filter_by(jour=jour, plage_id=plage_id, annee_scolaire=ANNEE_SCOLAIRE)
@@ -195,12 +252,13 @@ def api_placer():
         p = Placement(annee_scolaire=ANNEE_SCOLAIRE)
         db.session.add(p)
 
-    p.attribution_id = data.get('attribution_id')
-    p.groupe_id = data.get('groupe_id')
-    p.professeur_id = data.get('professeur_id')
-    p.salle_id = data.get('salle_id')
+    p.attribution_id = _to_int(data.get('attribution_id'))
+    p.groupe_id = _to_int(data.get('groupe_id'))
+    p.professeur_id = _to_int(data.get('professeur_id'))
+    p.salle_id = _to_int(data.get('salle_id'))
     p.jour = data.get('jour')
-    p.plage_id = data.get('plage_id')
+    p.plage_id = _to_int(data.get('plage_id'))
+    p.type_accompagnement = data.get('type_accompagnement') or None
     p.a_conflit = bool(conflits)
     p.note_conflit = note
     db.session.commit()

@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}Utilisateurs{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h2>Utilisateurs</h2><p>{{ users|length }} compte(s)</p></div>
+  <a href="{{ url_for('users.ajouter') }}" class="btn btn-primary">+ Ajouter un compte</a>
+</div>
+<div class="card" style="padding:0">
+<table>
+<thead><tr><th>Nom</th><th>Email</th><th>Rôle</th><th>Statut</th><th></th></tr></thead>
+<tbody>
+{% for u in users %}
+<tr>
+  <td><strong>{{ u.nom }}</strong>{% if u.id == current_user.id %} <span class="badge badge-gray">vous</span>{% endif %}</td>
+  <td style="color:var(--muted);font-size:12px">{{ u.email }}</td>
+  <td>{% if u.role == 'horairiste' %}<span class="badge badge-blue">Admin</span>{% else %}<span class="badge badge-gray">Lecture seule</span>{% endif %}</td>
+  <td>{% if u.actif %}<span class="badge badge-green">Actif</span>{% else %}<span class="badge badge-red">Inactif</span>{% endif %}</td>
+  <td>
+    <a href="{{ url_for('users.modifier', id=u.id) }}" class="btn btn-sm">Modifier</a>
+    {% if u.id != current_user.id %}
+    <form method="POST" action="{{ url_for('users.supprimer', id=u.id) }}" style="display:inline"><button class="btn btn-sm btn-danger" onclick="return confirm('Supprimer le compte de {{ u.nom }} ?')">✕</button></form>
+    {% endif %}
+  </td>
+</tr>
+{% else %}<tr><td colspan="5" class="empty">Aucun compte.</td></tr>{% endfor %}
+</tbody>
+</table>
+</div>
+{% endblock %}

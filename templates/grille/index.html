@@ -12,6 +12,18 @@
   .etiquette:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
   .etiquette.selected { box-shadow: 0 0 0 2px var(--blue); }
   .etiquette.dragging { opacity: 0.4; }
+  .etiquette.complet { opacity: 0.45; background: #f3f4f6; cursor: default; }
+  .etiquette.complet::after { content: '✓'; position: absolute; right: 8px; top: 8px; color: var(--green); font-weight: 700; }
+  .etiquette { position: relative; }
+  .cat-header { display: flex; align-items: center; justify-content: space-between;
+    padding: 7px 4px; cursor: pointer; font-weight: 600; font-size: 12px; color: #374151;
+    border-bottom: 0.5px solid var(--border); margin-bottom: 6px; user-select: none; }
+  .cat-header:hover { color: var(--blue); }
+  .cat-header .chev { transition: transform 0.15s; font-size: 10px; color: var(--faint); }
+  .cat-header.collapsed .chev { transform: rotate(-90deg); }
+  .cat-count { font-size: 10px; color: var(--faint); font-weight: 400; }
+  .cat-body { margin-bottom: 10px; }
+  .cat-body.collapsed { display: none; }
   .etiquette .eg { font-weight: 600; }
   .etiquette .ep { color: var(--muted); font-size: 11px; }
   .grille-table { width: 100%; border-collapse: collapse; background: #fff;
@@ -73,16 +85,26 @@
       <p class="card-title">Étiquettes à placer</p>
       <p style="font-size:11px;color:var(--faint);margin-bottom:10px">Glisse vers la grille, ou clique puis clique une case.</p>
       <div id="etiquettes-list">
-        {% for e in etiquettes %}
-        <div class="etiquette" draggable="true"
-          data-attribution="{{ e.attribution_id or '' }}"
-          data-groupe="{{ e.groupe_id }}"
-          data-prof="{{ e.professeur_id or '' }}"
-          data-label-groupe="{{ e.label_groupe }}"
-          data-label-prof="{{ e.label_prof }}"
-          style="border-left-color:{{ e.couleur }}">
-          <span class="eg">{{ e.label_groupe }}</span>
-          <span class="ep">{{ e.label_prof }}</span>
+        {% for cat_nom, etiqs in categories %}
+        <div class="cat-header" onclick="toggleCat(this)">
+          <span><span class="chev">▼</span> {{ cat_nom }}</span>
+          <span class="cat-count">{{ etiqs|selectattr('complet','equalto',false)|list|length }} / {{ etiqs|length }}</span>
+        </div>
+        <div class="cat-body">
+          {% for e in etiqs %}
+          <div class="etiquette {% if e.complet %}complet{% endif %}" {% if not e.complet %}draggable="true"{% endif %}
+            data-attribution="{{ e.attribution_id or '' }}"
+            data-groupe="{{ e.groupe_id or '' }}"
+            data-prof="{{ e.professeur_id or '' }}"
+            data-accompagnement="{{ e.type_accompagnement or '' }}"
+            data-label-groupe="{{ e.label_groupe }}"
+            data-label-prof="{{ e.label_prof }}"
+            data-complet="{{ 1 if e.complet else 0 }}"
+            style="border-left-color:{{ e.couleur }}">
+            <span class="eg">{{ e.label_groupe }}</span>
+            <span class="ep">{{ e.label_prof }} · {{ e.places }}/{{ e.heures }}</span>
+          </div>
+          {% endfor %}
         </div>
         {% else %}
         <p style="font-size:12px;color:var(--faint)">Aucune étiquette. Créez des groupes et attribuez des profs.</p>
@@ -128,7 +150,7 @@
   <div class="modal-box">
     <h3 id="modal-title">Placer le cours</h3>
     <div id="modal-info" style="font-size:13px;color:var(--muted)"></div>
-    <div class="salle-picker">
+    <div class="salle-picker" id="salle-picker-wrap">
       <label>Salle</label>
       <select id="modal-salle">
         <option value="">— Aucune salle —</option>
@@ -190,18 +212,19 @@ function renderPlaced(p) {
 // --- Drag & drop depuis le panneau ---
 if (isHorairiste) {
   document.querySelectorAll('.etiquette').forEach(et => {
+    if (et.dataset.complet === '1') return;  // étiquette complète : pas de drag ni clic
     et.addEventListener('dragstart', e => {
       et.classList.add('dragging');
       e.dataTransfer.setData('source', 'panel');
       e.dataTransfer.setData('attribution', et.dataset.attribution);
       e.dataTransfer.setData('groupe', et.dataset.groupe);
       e.dataTransfer.setData('prof', et.dataset.prof);
+      e.dataTransfer.setData('accompagnement', et.dataset.accompagnement);
       e.dataTransfer.setData('label_groupe', et.dataset.labelGroupe);
       e.dataTransfer.setData('label_prof', et.dataset.labelProf);
     });
     et.addEventListener('dragend', () => et.classList.remove('dragging'));
 
-    // Clic pour sélectionner
     et.addEventListener('click', () => {
       if (selectedEtiquette === et) {
         et.classList.remove('selected');
@@ -227,8 +250,9 @@ if (isHorairiste) {
       } else {
         openPlacementModal({
           attribution_id: e.dataTransfer.getData('attribution') || null,
-          groupe_id: e.dataTransfer.getData('groupe'),
+          groupe_id: e.dataTransfer.getData('groupe') || null,
           professeur_id: e.dataTransfer.getData('prof') || null,
+          type_accompagnement: e.dataTransfer.getData('accompagnement') || null,
           label_groupe: e.dataTransfer.getData('label_groupe'),
           label_prof: e.dataTransfer.getData('label_prof'),
           jour: cell.dataset.jour,
@@ -237,13 +261,13 @@ if (isHorairiste) {
       }
     });
 
-    // Clic sur case pour placer l'étiquette sélectionnée
     cell.addEventListener('click', () => {
       if (!selectedEtiquette) return;
       openPlacementModal({
         attribution_id: selectedEtiquette.dataset.attribution || null,
-        groupe_id: selectedEtiquette.dataset.groupe,
+        groupe_id: selectedEtiquette.dataset.groupe || null,
         professeur_id: selectedEtiquette.dataset.prof || null,
+        type_accompagnement: selectedEtiquette.dataset.accompagnement || null,
         label_groupe: selectedEtiquette.dataset.labelGroupe,
         label_prof: selectedEtiquette.dataset.labelProf,
         jour: cell.dataset.jour,
@@ -253,6 +277,14 @@ if (isHorairiste) {
   });
 }
 
+function toggleCat(header) {
+  header.classList.toggle('collapsed');
+  const body = header.nextElementSibling;
+  if (body && body.classList.contains('cat-body')) {
+    body.classList.toggle('collapsed');
+  }
+}
+
 // --- Modal de placement ---
 function openPlacementModal(data) {
   pendingPlacement = data;
@@ -260,11 +292,20 @@ function openPlacementModal(data) {
   document.getElementById('modal-info').textContent =
     data.label_prof + ' · ' + capitalize(data.jour);
   document.getElementById('modal-conflits').innerHTML = '';
-  // Présélectionner la salle filtrée en vue salle
-  if (VUE === 'salle' && SALLE_FILTER) {
-    document.getElementById('modal-salle').value = SALLE_FILTER;
+  document.getElementById('modal-confirm').textContent = 'Placer';
+  document.getElementById('modal-confirm').onclick = confirmPlacement;
+
+  // Accompagnement : pas de salle
+  const sallePicker = document.getElementById('salle-picker-wrap');
+  if (data.type_accompagnement) {
+    sallePicker.style.display = 'none';
   } else {
-    document.getElementById('modal-salle').value = '';
+    sallePicker.style.display = 'block';
+    if (VUE === 'salle' && SALLE_FILTER) {
+      document.getElementById('modal-salle').value = SALLE_FILTER;
+    } else {
+      document.getElementById('modal-salle').value = '';
+    }
   }
   document.getElementById('modal').style.display = 'flex';
 }
@@ -276,11 +317,12 @@ function closeModal() {
 
 async function confirmPlacement() {
   if (!pendingPlacement) return;
-  const salleId = document.getElementById('modal-salle').value || null;
+  const salleId = pendingPlacement.type_accompagnement ? null : (document.getElementById('modal-salle').value || null);
   const payload = {
     attribution_id: pendingPlacement.attribution_id,
     groupe_id: pendingPlacement.groupe_id,
     professeur_id: pendingPlacement.professeur_id,
+    type_accompagnement: pendingPlacement.type_accompagnement,
     salle_id: salleId,
     jour: pendingPlacement.jour,
     plage_id: pendingPlacement.plage_id
@@ -311,26 +353,25 @@ async function doPlace(payload) {
     body: JSON.stringify(payload)
   }).then(r => r.json());
 
-  // Ajouter à la liste locale
-  const g = document.querySelector(`.etiquette[data-groupe="${payload.groupe_id}"]`);
   placements.push({
     id: res.id, jour: payload.jour, plage_id: parseInt(payload.plage_id),
     salle_id: payload.salle_id ? parseInt(payload.salle_id) : null,
-    groupe_id: parseInt(payload.groupe_id),
+    groupe_id: payload.groupe_id ? parseInt(payload.groupe_id) : null,
     professeur_id: payload.professeur_id ? parseInt(payload.professeur_id) : null,
     label_groupe: pendingPlacement.label_groupe,
     label_prof: pendingPlacement.label_prof,
     label_salle: res.label_salle,
-    couleur: g ? g.style.borderLeftColor : '#185fa5',
-    a_conflit: res.a_conflit, note_conflit: res.note_conflit
+    couleur: pendingPlacement.type_accompagnement === 'natation' ? '#0891b2' :
+             pendingPlacement.type_accompagnement === 'escalade' ? '#ea580c' : '#185fa5',
+    a_conflit: res.a_conflit, note_conflit: res.note_conflit,
+    type_accompagnement: pendingPlacement.type_accompagnement
   });
 
-  // Réinitialiser la sélection
   if (selectedEtiquette) { selectedEtiquette.classList.remove('selected'); selectedEtiquette = null; }
-  document.getElementById('modal-confirm').textContent = 'Placer';
-  document.getElementById('modal-confirm').onclick = confirmPlacement;
   closeModal();
   renderPlacements();
+  // Recharger pour mettre à jour le grisage des étiquettes complètes
+  setTimeout(() => window.location.reload(), 300);
 }
 
 async function movePlacement(pid, jour, plageId) {
@@ -340,6 +381,7 @@ async function movePlacement(pid, jour, plageId) {
     placement_id: parseInt(pid),
     attribution_id: null,
     groupe_id: p.groupe_id, professeur_id: p.professeur_id,
+    type_accompagnement: p.type_accompagnement,
     salle_id: p.salle_id, jour: jour, plage_id: plageId
   };
   const res = await fetch("{{ url_for('grille.api_placer') }}", {

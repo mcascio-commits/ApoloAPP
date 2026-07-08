@@ -41,6 +41,7 @@ def create_app():
     from routes.contraintes import contraintes_bp
     from routes.recap import recap_bp
     from routes.export import export_bp
+    from routes.users import users_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(dashboard_bp)
@@ -53,6 +54,7 @@ def create_app():
     app.register_blueprint(contraintes_bp, url_prefix='/contraintes')
     app.register_blueprint(recap_bp, url_prefix='/recap')
     app.register_blueprint(export_bp, url_prefix='/export')
+    app.register_blueprint(users_bp, url_prefix='/utilisateurs')
 
     @app.route('/')
     def index():

@@ -84,6 +84,8 @@ class Professeur(db.Model):
     prenom = db.Column(db.String(100), nullable=False)
     email = db.Column(db.String(150))
     nb_demi_jours_libres = db.Column(db.Integer, default=0)  # demi-jours de congé dûs
+    heures_accomp_natation = db.Column(db.Numeric(4, 1), default=0)
+    heures_accomp_escalade = db.Column(db.Numeric(4, 1), default=0)
     actif = db.Column(db.Boolean, default=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
@@ -218,6 +220,7 @@ class Placement(db.Model):
     plage_id = db.Column(db.Integer, db.ForeignKey('plages.id'), nullable=False)
     a_conflit = db.Column(db.Boolean, default=False)   # placé malgré une alerte
     note_conflit = db.Column(db.Text)
+    type_accompagnement = db.Column(db.String(20))     # 'natation' / 'escalade' / None (cours normal)
     annee_scolaire = db.Column(db.String(9), default=ANNEE_SCOLAIRE)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 

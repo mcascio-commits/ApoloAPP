@@ -3,7 +3,7 @@
 {% block content %}
 <div class="page-header">
   <div><h2>Salles</h2><p>{{ salles|length }} salle(s)</p></div>
-  {% if current_user.est_horairiste %}<a href="{{ url_for('salles.ajouter') }}" class="btn btn-primary">+ Ajouter</a>{% endif %}
+  <div style="display:flex;gap:6px"><a href="{{ url_for('salles.blocage') }}" class="btn">Blocage horaire</a>{% if current_user.est_horairiste %}<a href="{{ url_for('salles.ajouter') }}" class="btn btn-primary">+ Ajouter</a>{% endif %}</div>
 </div>
 <div class="card" style="padding:0">
 <table>
