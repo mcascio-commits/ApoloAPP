@@ -71,12 +71,28 @@ def index():
         vue=vue, salle_id=salle_id)
 
 
+def _to_int(v):
+    if v is None or v == '':
+        return None
+    try:
+        return int(v)
+    except (ValueError, TypeError):
+        return None
+
+
 def _verifier_conflits(groupe_id, professeur_id, salle_id, jour, plage_id, exclure_placement_id=None):
     """Retourne la liste des conflits détectés pour un placement."""
     conflits = []
 
-    plage = Plage.query.get(plage_id)
-    groupe = Groupe.query.get(groupe_id)
+    # Conversion en int (le navigateur envoie des strings, PostgreSQL exige des int)
+    groupe_id = _to_int(groupe_id)
+    professeur_id = _to_int(professeur_id)
+    salle_id = _to_int(salle_id)
+    plage_id = _to_int(plage_id)
+    exclure_placement_id = _to_int(exclure_placement_id)
+
+    plage = Plage.query.get(plage_id) if plage_id else None
+    groupe = Groupe.query.get(groupe_id) if groupe_id else None
 
     # Placements existants sur le même créneau (jour + plage)
     q = Placement.query.filter_by(jour=jour, plage_id=plage_id, annee_scolaire=ANNEE_SCOLAIRE)
@@ -195,12 +211,12 @@ def api_placer():
         p = Placement(annee_scolaire=ANNEE_SCOLAIRE)
         db.session.add(p)
 
-    p.attribution_id = data.get('attribution_id')
-    p.groupe_id = data.get('groupe_id')
-    p.professeur_id = data.get('professeur_id')
-    p.salle_id = data.get('salle_id')
+    p.attribution_id = _to_int(data.get('attribution_id'))
+    p.groupe_id = _to_int(data.get('groupe_id'))
+    p.professeur_id = _to_int(data.get('professeur_id'))
+    p.salle_id = _to_int(data.get('salle_id'))
     p.jour = data.get('jour')
-    p.plage_id = data.get('plage_id')
+    p.plage_id = _to_int(data.get('plage_id'))
     p.a_conflit = bool(conflits)
     p.note_conflit = note
     db.session.commit()
