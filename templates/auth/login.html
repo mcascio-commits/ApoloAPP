@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}Connexion{% endblock %}
+{% block content_auth %}
+<div style="display:flex;align-items:center;justify-content:center;min-height:100vh;background:var(--cream)">
+  <div class="card" style="width:360px;padding:32px">
+    <div style="font-size:28px;font-weight:700;color:var(--blue);text-align:center;margin-bottom:6px">Apoll<span style="color:var(--amber)">o</span></div>
+    <p style="text-align:center;color:var(--muted);margin-bottom:24px;font-size:13px">Planificateur horaire gym</p>
+    <form method="POST">
+      <label>Email</label>
+      <input type="email" name="email" required autofocus>
+      <label>Mot de passe</label>
+      <input type="password" name="password" required>
+      <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;margin-top:18px">Se connecter</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

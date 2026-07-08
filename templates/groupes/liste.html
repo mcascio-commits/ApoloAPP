@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}Groupes{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h2>Groupes</h2><p>{{ groupes|length }} groupe(s)</p></div>
+  {% if current_user.est_horairiste %}<a href="{{ url_for('groupes.ajouter') }}" class="btn btn-primary">+ Ajouter un groupe</a>{% endif %}
+</div>
+<div class="card" style="padding:0">
+<table>
+<thead><tr><th></th><th>Groupe</th><th>Niveau</th><th>Périodes</th><th>Profs</th><th></th></tr></thead>
+<tbody>
+{% for g in groupes %}
+<tr>
+  <td><span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:{{ g.couleur }}"></span></td>
+  <td><strong>{{ g.nom }}</strong>{% if g.classes_associees %}<br><span style="font-size:11px;color:var(--faint)">{{ g.classes_associees }}</span>{% endif %}</td>
+  <td>{{ g.niveau.nom if g.niveau else '—' }}</td>
+  <td>{{ g.nb_periodes }}</td>
+  <td>{% for a in g.attributions %}<span class="badge badge-blue" style="margin:1px">{{ a.professeur.nom_complet }} ({{ a.heures }}h)</span>{% else %}<span style="color:var(--faint)">aucun</span>{% endfor %}</td>
+  <td>
+  {% if current_user.est_horairiste %}
+    <a href="{{ url_for('groupes.modifier', id=g.id) }}" class="btn btn-sm">Modifier</a>
+    <form method="POST" action="{{ url_for('groupes.supprimer', id=g.id) }}" style="display:inline"><button class="btn btn-sm btn-danger" onclick="return confirm('Désactiver ?')">✕</button></form>
+  {% endif %}
+  </td>
+</tr>
+{% else %}<tr><td colspan="6" class="empty">Aucun groupe. <a href="{{ url_for('groupes.ajouter') }}">Créer →</a></td></tr>{% endfor %}
+</tbody>
+</table>
+</div>
+{% endblock %}

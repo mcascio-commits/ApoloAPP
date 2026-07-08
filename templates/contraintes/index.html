@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+{% block title %}Contraintes{% endblock %}
+{% block content %}
+<div class="page-header"><div><h2>Contraintes</h2><p>Indisponibilités et blocages de plages</p></div></div>
+
+{% set profs_c = contraintes|selectattr('categorie','equalto','prof')|list %}
+{% set salles_c = contraintes|selectattr('categorie','equalto','salle')|list %}
+{% set groupes_c = contraintes|selectattr('categorie','equalto','groupe')|list %}
+
+<div style="display:grid;grid-template-columns:2fr 1fr;gap:16px">
+<div>
+  <div class="card">
+    <p class="card-title">👤 Indisponibilités profs</p>
+    {% if profs_c %}
+    <table><tbody>
+    {% for c in profs_c %}
+    <tr><td><strong>{{ c.professeur.nom_complet if c.professeur else '?' }}</strong></td>
+    <td>{{ c.jour|capitalize if c.jour else 'Tous les jours' }}</td>
+    <td>{{ c.plage.label if c.plage else 'Journée entière' }}</td>
+    <td style="color:var(--muted);font-size:12px">{{ c.motif or '' }}</td>
+    <td style="text-align:right">{% if current_user.est_horairiste %}<form method="POST" action="{{ url_for('contraintes.supprimer', id=c.id) }}" style="display:inline"><button class="btn btn-sm btn-danger">✕</button></form>{% endif %}</td></tr>
+    {% endfor %}
+    </tbody></table>
+    {% else %}<p class="empty">Aucune.</p>{% endif %}
+  </div>
+
+  <div class="card">
+    <p class="card-title">🏛 Blocages salles</p>
+    {% if salles_c %}
+    <table><tbody>
+    {% for c in salles_c %}
+    <tr><td><strong>{{ c.salle.nom if c.salle else '?' }}</strong></td>
+    <td>{{ c.jour|capitalize if c.jour else 'Tous les jours' }}</td>
+    <td>{{ c.plage.label if c.plage else 'Journée entière' }}</td>
+    <td style="color:var(--muted);font-size:12px">{{ c.motif or '' }}</td>
+    <td style="text-align:right">{% if current_user.est_horairiste %}<form method="POST" action="{{ url_for('contraintes.supprimer', id=c.id) }}" style="display:inline"><button class="btn btn-sm btn-danger">✕</button></form>{% endif %}</td></tr>
+    {% endfor %}
+    </tbody></table>
+    {% else %}<p class="empty">Aucune.</p>{% endif %}
+  </div>
+
+  <div class="card">
+    <p class="card-title">👥 Contraintes groupes</p>
+    {% if groupes_c %}
+    <table><tbody>
+    {% for c in groupes_c %}
+    <tr><td><strong>{{ c.groupe.nom if c.groupe else '?' }}</strong></td>
+    <td>{{ c.jour|capitalize if c.jour else 'Tous les jours' }}</td>
+    <td>{{ c.plage.label if c.plage else 'Journée entière' }}</td>
+    <td style="color:var(--muted);font-size:12px">{{ c.motif or '' }}</td>
+    <td style="text-align:right">{% if current_user.est_horairiste %}<form method="POST" action="{{ url_for('contraintes.supprimer', id=c.id) }}" style="display:inline"><button class="btn btn-sm btn-danger">✕</button></form>{% endif %}</td></tr>
+    {% endfor %}
+    </tbody></table>
+    {% else %}<p class="empty">Aucune.</p>{% endif %}
+  </div>
+</div>
+
+{% if current_user.est_horairiste %}
+<div class="card" style="align-self:start">
+  <p class="card-title">➕ Ajouter une contrainte</p>
+  <form method="POST" action="{{ url_for('contraintes.ajouter') }}">
+    <label>Catégorie</label>
+    <select name="categorie" id="cat" onchange="toggleCat()" required>
+      <option value="prof">Prof indisponible</option>
+      <option value="salle">Salle bloquée</option>
+      <option value="groupe">Groupe</option>
+    </select>
+
+    <div id="sel-prof"><label>Professeur</label><select name="professeur_id">{% for p in profs %}<option value="{{ p.id }}">{{ p.nom_complet }}</option>{% endfor %}</select></div>
+    <div id="sel-salle" style="display:none"><label>Salle</label><select name="salle_id">{% for s in salles %}<option value="{{ s.id }}">{{ s.nom }}</option>{% endfor %}</select></div>
+    <div id="sel-groupe" style="display:none"><label>Groupe</label><select name="groupe_id">{% for g in groupes %}<option value="{{ g.id }}">{{ g.nom }}</option>{% endfor %}</select></div>
+
+    <label>Jour</label>
+    <select name="jour"><option value="">Tous les jours</option><option value="lundi">Lundi</option><option value="mardi">Mardi</option><option value="mercredi">Mercredi</option><option value="jeudi">Jeudi</option><option value="vendredi">Vendredi</option></select>
+    <label>Plage horaire</label>
+    <select name="plage_id"><option value="">Journée entière</option>{% for p in plages %}<option value="{{ p.id }}">{{ p.label_complet }}</option>{% endfor %}</select>
+    <label>Motif (optionnel)</label><input type="text" name="motif">
+    <div class="form-actions"><button type="submit" class="btn btn-primary">Ajouter</button></div>
+  </form>
+</div>
+{% endif %}
+</div>
+<script>
+function toggleCat(){
+  var c=document.getElementById('cat').value;
+  document.getElementById('sel-prof').style.display=c==='prof'?'block':'none';
+  document.getElementById('sel-salle').style.display=c==='salle'?'block':'none';
+  document.getElementById('sel-groupe').style.display=c==='groupe'?'block':'none';
+}
+</script>
+{% endblock %}

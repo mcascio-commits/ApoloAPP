@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block title %}Récapitulatif{% endblock %}
+{% block content %}
+<div class="page-header"><div><h2>Récapitulatif</h2><p>Heures placées et restantes</p></div></div>
+
+<div class="card">
+  <p class="card-title">📊 Par groupe</p>
+  <table>
+  <thead><tr><th>Groupe</th><th>À placer</th><th>Placé</th><th>Restant</th><th>État</th></tr></thead>
+  <tbody>
+  {% for r in groupes_recap %}
+  <tr>
+    <td><strong>{{ r.groupe.nom }}</strong></td>
+    <td>{{ r.a_placer }}</td>
+    <td>{{ r.places }}</td>
+    <td>{{ r.restant }}</td>
+    <td>
+      {% if r.restant == 0 %}<span class="badge badge-green">Complet</span>
+      {% elif r.restant < 0 %}<span class="badge badge-red">Trop ({{ -r.restant }})</span>
+      {% else %}<span class="badge badge-amber">{{ r.restant }} restant(s)</span>{% endif %}
+    </td>
+  </tr>
+  {% else %}<tr><td colspan="5" class="empty">Aucun groupe.</td></tr>{% endfor %}
+  </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <p class="card-title">👤 Par professeur</p>
+  <table>
+  <thead><tr><th>Prof</th><th>Heures attribuées</th><th>Créneaux placés</th><th>Demi-jours libres</th></tr></thead>
+  <tbody>
+  {% for r in profs_recap %}
+  <tr>
+    <td><strong>{{ r.prof.nom_complet }}</strong></td>
+    <td>{{ r.heures_attribuees }}h</td>
+    <td>{{ r.places }}</td>
+    <td>
+      {{ r.demi_jours_poses }} / {{ r.demi_jours_dus }}
+      {% if r.demi_jours_poses < r.demi_jours_dus %}<span class="badge badge-amber">incomplet</span>
+      {% elif r.demi_jours_poses > r.demi_jours_dus %}<span class="badge badge-red">trop</span>
+      {% else %}<span class="badge badge-green">ok</span>{% endif %}
+    </td>
+  </tr>
+  {% else %}<tr><td colspan="4" class="empty">Aucun prof.</td></tr>{% endfor %}
+  </tbody>
+  </table>
+</div>
+{% endblock %}

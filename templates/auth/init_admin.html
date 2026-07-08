@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}Premier compte{% endblock %}
+{% block content_auth %}
+<div style="display:flex;align-items:center;justify-content:center;min-height:100vh;background:var(--cream)">
+  <div class="card" style="width:380px;padding:32px">
+    <div style="font-size:28px;font-weight:700;color:var(--blue);text-align:center;margin-bottom:6px">Apoll<span style="color:var(--amber)">o</span></div>
+    <p style="text-align:center;color:var(--muted);margin-bottom:24px;font-size:13px">Créez votre compte horairiste</p>
+    <form method="POST">
+      <label>Nom complet</label>
+      <input type="text" name="nom" required autofocus>
+      <label>Email</label>
+      <input type="email" name="email" required>
+      <label>Mot de passe</label>
+      <input type="password" name="password" required minlength="8">
+      <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;margin-top:18px">Créer mon compte</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

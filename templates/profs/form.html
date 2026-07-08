@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block title %}{{ 'Modifier' if prof else 'Ajouter' }} prof{% endblock %}
+{% block content %}
+<div class="page-header"><div><h2>{{ 'Modifier — ' + prof.nom_complet if prof else 'Ajouter un prof' }}</h2></div><a href="{{ url_for('profs.liste') }}" class="btn">← Retour</a></div>
+<div style="display:grid;grid-template-columns:{% if prof %}1fr 1fr{% else %}1fr{% endif %};gap:16px">
+<div class="card" style="max-width:520px">
+  <p class="card-title">📋 Informations</p>
+  <form method="POST">
+    <div class="form-row">
+      <div><label>Prénom</label><input type="text" name="prenom" value="{{ prof.prenom if prof else '' }}" required></div>
+      <div><label>Nom</label><input type="text" name="nom" value="{{ prof.nom if prof else '' }}" required></div>
+    </div>
+    <label>Email</label><input type="email" name="email" value="{{ prof.email if prof and prof.email else '' }}">
+    <label>Nombre de demi-jours libres dûs</label><input type="number" name="nb_demi_jours_libres" value="{{ prof.nb_demi_jours_libres if prof else 0 }}" min="0" max="10">
+    <div class="form-actions"><a href="{{ url_for('profs.liste') }}" class="btn">Annuler</a><button type="submit" class="btn btn-primary">{{ 'Mettre à jour' if prof else 'Ajouter' }}</button></div>
+  </form>
+</div>
+{% if prof %}
+<div class="card">
+  <p class="card-title">📅 Demi-jours de congé</p>
+  <p style="font-size:12px;color:var(--muted);margin-bottom:12px">A droit à <strong>{{ prof.nb_demi_jours_libres }}</strong> demi-jour(s). <strong>{{ prof.nb_demi_jours_poses }}</strong> posé(s).</p>
+  {% if prof.conges %}
+  <table style="margin-bottom:14px"><tbody>
+  {% for c in prof.conges %}
+  <tr><td>{{ c.demi_jour.nom }}</td><td style="text-align:right"><form method="POST" action="{{ url_for('profs.supprimer_conge', conge_id=c.id) }}" style="display:inline"><button class="btn btn-sm btn-danger">✕</button></form></td></tr>
+  {% endfor %}
+  </tbody></table>
+  {% endif %}
+  {% if demi_jours %}
+  <form method="POST" action="{{ url_for('profs.ajouter_conge', prof_id=prof.id) }}" style="border-top:0.5px solid var(--border);padding-top:14px">
+    <label>Ajouter un congé</label>
+    <select name="demi_jour_id" required>
+      <option value="">— Choisir —</option>
+      {% for dj in demi_jours %}<option value="{{ dj.id }}">{{ dj.nom }}</option>{% endfor %}
+    </select>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">+ Ajouter</button></div>
+  </form>
+  {% else %}<p style="font-size:12px;color:var(--faint)">Configurez les demi-jours d'abord.</p>{% endif %}
+</div>
+{% endif %}
+</div>
+{% endblock %}

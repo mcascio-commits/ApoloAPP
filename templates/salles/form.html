@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}{{ 'Modifier' if salle else 'Ajouter' }} salle{% endblock %}
+{% block content %}
+<div class="page-header"><div><h2>{{ 'Modifier — ' + salle.nom if salle else 'Ajouter une salle' }}</h2></div><a href="{{ url_for('salles.liste') }}" class="btn">← Retour</a></div>
+<div class="card" style="max-width:460px">
+<form method="POST">
+  <label>Nom</label><input type="text" name="nom" value="{{ salle.nom if salle else '' }}" required>
+  <label>Type</label>
+  <select name="type">
+    <option value="interieure" {% if salle and salle.type=='interieure' %}selected{% endif %}>Intérieure</option>
+    <option value="piscine" {% if salle and salle.type=='piscine' %}selected{% endif %}>Piscine</option>
+    <option value="escalade" {% if salle and salle.type=='escalade' %}selected{% endif %}>Escalade</option>
+    <option value="exterieure" {% if salle and salle.type=='exterieure' %}selected{% endif %}>Extérieure</option>
+  </select>
+  <div class="form-row">
+    <div><label>Capacité élèves</label><input type="number" name="capacite_eleves" value="{{ salle.capacite_eleves if salle and salle.capacite_eleves else '' }}" placeholder="illimitée"></div>
+    <div><label>Couleur</label><input type="color" name="couleur" value="{{ salle.couleur if salle else '#6b7280' }}" style="height:38px"></div>
+  </div>
+  <label class="checkbox-label"><input type="checkbox" name="partage_vestiaires" {% if salle and salle.partage_vestiaires %}checked{% endif %}> Partage les vestiaires (max 2 salles intérieures simultanées)</label>
+  <div class="form-actions"><a href="{{ url_for('salles.liste') }}" class="btn">Annuler</a><button type="submit" class="btn btn-primary">{{ 'Mettre à jour' if salle else 'Ajouter' }}</button></div>
+</form>
+</div>
+{% endblock %}

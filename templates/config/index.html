@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% block title %}Configuration{% endblock %}
+{% block content %}
+<div class="page-header"><div><h2>Plages horaires & demi-jours</h2><p>Configuration de la grille</p></div></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+
+<div class="card">
+  <p class="card-title">🕐 Plages horaires</p>
+  {% if plages %}
+  <table style="margin-bottom:14px">
+  <thead><tr><th>N°</th><th>Label</th><th>Début</th><th>Fin</th><th>Moment</th><th></th></tr></thead>
+  <tbody>
+  {% for p in plages %}
+  <tr>
+    <td>{{ p.numero }}</td><td><strong>{{ p.label }}</strong></td>
+    <td>{{ p.heure_debut.strftime('%H:%M') }}</td><td>{{ p.heure_fin.strftime('%H:%M') }}</td>
+    <td>{% if p.moment %}<span class="badge badge-gray">{{ p.moment }}</span>{% endif %}</td>
+    <td>{% if current_user.est_horairiste %}<form method="POST" action="{{ url_for('config.supprimer_plage', id=p.id) }}" style="display:inline"><button class="btn btn-sm btn-danger" onclick="return confirm('Supprimer ?')">✕</button></form>{% endif %}</td>
+  </tr>
+  {% endfor %}
+  </tbody></table>
+  {% else %}<p class="empty">Aucune plage.</p>{% endif %}
+  {% if current_user.est_horairiste %}
+  <form method="POST" action="{{ url_for('config.ajouter_plage') }}" style="border-top:0.5px solid var(--border);padding-top:14px">
+    <div class="form-row3">
+      <div><label>N°</label><input type="number" name="numero" min="1" required></div>
+      <div><label>Label</label><input type="text" name="label" placeholder="P1"></div>
+      <div><label>Moment</label><select name="moment"><option value="">—</option><option value="matin">Matin</option><option value="apres_midi">Après-midi</option></select></div>
+    </div>
+    <div class="form-row">
+      <div><label>Début</label><input type="time" name="heure_debut" required></div>
+      <div><label>Fin</label><input type="time" name="heure_fin" required></div>
+    </div>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">+ Ajouter plage</button></div>
+  </form>
+  {% endif %}
+</div>
+
+<div class="card">
+  <p class="card-title">📅 Demi-jours</p>
+  {% if demi_jours %}
+  <table style="margin-bottom:14px">
+  <thead><tr><th>Nom</th><th>Jour</th><th>Moment</th><th></th></tr></thead>
+  <tbody>
+  {% for dj in demi_jours %}
+  <tr><td><strong>{{ dj.nom }}</strong></td><td>{{ dj.jour|capitalize }}</td><td><span class="badge badge-blue">{{ dj.moment }}</span></td>
+  <td>{% if current_user.est_horairiste %}<form method="POST" action="{{ url_for('config.supprimer_demi_jour', id=dj.id) }}" style="display:inline"><button class="btn btn-sm btn-danger" onclick="return confirm('Supprimer ?')">✕</button></form>{% endif %}</td></tr>
+  {% endfor %}
+  </tbody></table>
+  {% else %}<p class="empty">Aucun demi-jour.</p>{% endif %}
+  {% if current_user.est_horairiste %}
+  <form method="POST" action="{{ url_for('config.ajouter_demi_jour') }}" style="border-top:0.5px solid var(--border);padding-top:14px">
+    <label>Nom</label><input type="text" name="nom" placeholder="Ex: Lundi matin" required>
+    <div class="form-row">
+      <div><label>Jour</label><select name="jour" required><option value="lundi">Lundi</option><option value="mardi">Mardi</option><option value="mercredi">Mercredi</option><option value="jeudi">Jeudi</option><option value="vendredi">Vendredi</option></select></div>
+      <div><label>Moment</label><select name="moment" required><option value="matin">Matin</option><option value="apres_midi">Après-midi</option><option value="journee">Journée</option></select></div>
+    </div>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">+ Ajouter demi-jour</button></div>
+  </form>
+  {% endif %}
+</div>
+
+</div>
+{% endblock %}

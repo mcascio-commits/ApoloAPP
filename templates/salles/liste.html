@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}Salles{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h2>Salles</h2><p>{{ salles|length }} salle(s)</p></div>
+  {% if current_user.est_horairiste %}<a href="{{ url_for('salles.ajouter') }}" class="btn btn-primary">+ Ajouter</a>{% endif %}
+</div>
+<div class="card" style="padding:0">
+<table>
+<thead><tr><th></th><th>Nom</th><th>Type</th><th>Vestiaires</th><th>Capacité</th><th></th></tr></thead>
+<tbody>
+{% for s in salles %}
+<tr>
+  <td><span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:{{ s.couleur }}"></span></td>
+  <td><strong>{{ s.nom }}</strong></td>
+  <td><span class="badge badge-gray">{{ s.type }}</span></td>
+  <td>{% if s.partage_vestiaires %}<span class="badge badge-amber">partagés</span>{% else %}—{% endif %}</td>
+  <td>{{ s.capacite_eleves or '—' }}</td>
+  <td>
+  {% if current_user.est_horairiste %}
+    <a href="{{ url_for('salles.modifier', id=s.id) }}" class="btn btn-sm">Modifier</a>
+    <form method="POST" action="{{ url_for('salles.supprimer', id=s.id) }}" style="display:inline"><button class="btn btn-sm btn-danger" onclick="return confirm('Désactiver ?')">✕</button></form>
+  {% endif %}
+  </td>
+</tr>
+{% else %}<tr><td colspan="6" class="empty">Aucune salle.</td></tr>{% endfor %}
+</tbody>
+</table>
+</div>
+{% endblock %}

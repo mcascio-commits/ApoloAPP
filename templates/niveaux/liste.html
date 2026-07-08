@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}Niveaux{% endblock %}
+{% block content %}
+<div class="page-header"><div><h2>Niveaux / Années</h2><p>Heures de gym par défaut</p></div></div>
+<div style="display:grid;grid-template-columns:2fr 1fr;gap:16px">
+<div class="card" style="padding:0">
+<table>
+<thead><tr><th>Niveau</th><th>Heures défaut</th><th>Ordre</th><th></th></tr></thead>
+<tbody>
+{% for n in niveaux %}
+<tr>
+  <td><strong>{{ n.nom }}</strong></td>
+  <td>{{ n.heures_defaut }}h</td>
+  <td>{{ n.ordre }}</td>
+  <td>
+  {% if current_user.est_horairiste %}
+    <button class="btn btn-sm" onclick="editN({{ n.id }},'{{ n.nom }}',{{ n.heures_defaut }},{{ n.ordre }})">Modifier</button>
+    <form method="POST" action="{{ url_for('niveaux.supprimer', id=n.id) }}" style="display:inline"><button class="btn btn-sm btn-danger" onclick="return confirm('Supprimer ?')">✕</button></form>
+  {% endif %}
+  </td>
+</tr>
+{% else %}<tr><td colspan="4" class="empty">Aucun niveau.</td></tr>{% endfor %}
+</tbody>
+</table>
+</div>
+{% if current_user.est_horairiste %}
+<div class="card">
+  <p class="card-title">➕ Ajouter</p>
+  <form method="POST" action="{{ url_for('niveaux.ajouter') }}" id="formN">
+    <label>Nom</label><input type="text" name="nom" id="fn" required>
+    <label>Heures défaut</label><input type="number" name="heures_defaut" id="fh" step="0.5" value="2" required>
+    <label>Ordre</label><input type="number" name="ordre" id="fo" value="0">
+    <div class="form-actions"><button type="submit" class="btn btn-primary">Ajouter</button></div>
+  </form>
+</div>
+{% endif %}
+</div>
+<script>
+function editN(id,nom,h,o){
+  var f=document.getElementById('formN');
+  f.action='/niveaux/modifier/'+id;
+  document.getElementById('fn').value=nom;
+  document.getElementById('fh').value=h;
+  document.getElementById('fo').value=o;
+  f.querySelector('button').textContent='Mettre à jour';
+}
+</script>
+{% endblock %}

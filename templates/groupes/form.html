@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% block title %}{{ 'Modifier' if groupe else 'Ajouter' }} groupe{% endblock %}
+{% block content %}
+<div class="page-header"><div><h2>{{ 'Modifier — ' + groupe.nom if groupe else 'Créer un groupe' }}</h2></div><a href="{{ url_for('groupes.liste') }}" class="btn">← Retour</a></div>
+<div style="display:grid;grid-template-columns:{% if groupe %}1fr 1fr{% else %}1fr{% endif %};gap:16px">
+<div class="card">
+  <p class="card-title">📋 Informations</p>
+  <form method="POST">
+    <label>Nom du groupe</label><input type="text" name="nom" value="{{ groupe.nom if groupe else '' }}" placeholder="Ex: Groupe 1" required>
+    <div class="form-row">
+      <div><label>Niveau</label><select name="niveau_id"><option value="">—</option>{% for n in niveaux %}<option value="{{ n.id }}" {% if groupe and groupe.niveau_id==n.id %}selected{% endif %}>{{ n.nom }}</option>{% endfor %}</select></div>
+      <div><label>Nb périodes de gym</label><input type="number" name="nb_periodes" value="{{ groupe.nb_periodes if groupe else 2 }}" min="1" max="10" required></div>
+    </div>
+    <label>Classes associées (optionnel)</label><input type="text" name="classes_associees" value="{{ groupe.classes_associees if groupe and groupe.classes_associees else '' }}" placeholder="Ex: 1C1 + 1C3">
+    <div class="form-row3">
+      <div><label>Mixité</label><select name="mixite"><option value="mixte" {% if groupe and groupe.mixite=='mixte' %}selected{% endif %}>Mixte</option><option value="filles" {% if groupe and groupe.mixite=='filles' %}selected{% endif %}>Filles</option><option value="garcons" {% if groupe and groupe.mixite=='garcons' %}selected{% endif %}>Garçons</option></select></div>
+      <div><label>Nb élèves</label><input type="number" name="nb_eleves" value="{{ groupe.nb_eleves if groupe and groupe.nb_eleves else '' }}" min="1"></div>
+      <div><label>Couleur</label><input type="color" name="couleur" value="{{ groupe.couleur if groupe else '#185fa5' }}" style="height:38px"></div>
+    </div>
+    <label>Placement dans la journée</label>
+    <select name="placement_jour">
+      <option value="" {% if not groupe or not groupe.placement_jour %}selected{% endif %}>Aucune contrainte</option>
+      <option value="debut_fin" {% if groupe and groupe.placement_jour=='debut_fin' %}selected{% endif %}>Doit être en début/fin de journée</option>
+      <option value="pas_debut_fin" {% if groupe and groupe.placement_jour=='pas_debut_fin' %}selected{% endif %}>Pas en début/fin de journée</option>
+    </select>
+    <div class="form-actions"><a href="{{ url_for('groupes.liste') }}" class="btn">Annuler</a><button type="submit" class="btn btn-primary">{{ 'Mettre à jour' if groupe else 'Créer' }}</button></div>
+  </form>
+</div>
+{% if groupe %}
+<div class="card">
+  <p class="card-title">👥 Profs attribués</p>
+  {% if groupe.attributions %}
+  <table style="margin-bottom:14px">
+  <thead><tr><th>Prof</th><th>Type</th><th>Public</th><th>Heures</th><th></th></tr></thead>
+  <tbody>
+  {% for a in groupe.attributions %}
+  <tr><td><strong>{{ a.professeur.nom_complet }}</strong></td><td>{{ a.type_cours or '—' }}</td><td>{{ a.public or '—' }}</td><td>{{ a.heures }}h</td>
+  <td><form method="POST" action="{{ url_for('groupes.supprimer_prof', attr_id=a.id) }}" style="display:inline"><button class="btn btn-sm btn-danger">✕</button></form></td></tr>
+  {% endfor %}
+  </tbody></table>
+  {% else %}<p style="font-size:13px;color:var(--muted);margin-bottom:14px">Aucun prof attribué.</p>{% endif %}
+  <form method="POST" action="{{ url_for('groupes.ajouter_prof', groupe_id=groupe.id) }}" style="border-top:0.5px solid var(--border);padding-top:14px">
+    <label>Professeur</label>
+    <select name="professeur_id" required><option value="">— Choisir —</option>{% for p in profs %}<option value="{{ p.id }}">{{ p.nom_complet }}</option>{% endfor %}</select>
+    <div class="form-row3">
+      <div><label>Type cours</label><input type="text" name="type_cours" placeholder="epf2..."></div>
+      <div><label>Public</label><select name="public"><option value="">—</option><option value="filles">Filles</option><option value="garcons">Garçons</option><option value="mixte">Mixte</option></select></div>
+      <div><label>Heures</label><input type="number" name="heures" value="2" step="0.5" min="0.5" required></div>
+    </div>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">+ Ajouter</button></div>
+  </form>
+</div>
+{% endif %}
+</div>
+{% endblock %}

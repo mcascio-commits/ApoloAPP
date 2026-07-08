@@ -1,0 +1,372 @@
+{% extends 'base.html' %}
+{% block title %}Grille horaire{% endblock %}
+{% block head_extra %}
+<style>
+  .grille-layout { display: grid; grid-template-columns: 240px 1fr; gap: 16px; align-items: start; }
+  .panneau-etiquettes { position: sticky; top: 20px; }
+  .etiquette {
+    display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 7px;
+    background: #fff; border: 0.5px solid var(--border); margin-bottom: 7px; cursor: grab;
+    border-left: 4px solid var(--blue); font-size: 12px; transition: box-shadow 0.1s;
+  }
+  .etiquette:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+  .etiquette.selected { box-shadow: 0 0 0 2px var(--blue); }
+  .etiquette.dragging { opacity: 0.4; }
+  .etiquette .eg { font-weight: 600; }
+  .etiquette .ep { color: var(--muted); font-size: 11px; }
+  .grille-table { width: 100%; border-collapse: collapse; background: #fff;
+    border-radius: 10px; overflow: hidden; border: 0.5px solid var(--border); }
+  .grille-table th { background: var(--blue); color: #fff; padding: 10px 6px;
+    font-size: 12px; text-align: center; }
+  .grille-table th.plage-col { background: var(--blue-dark); width: 130px; }
+  .grille-table td { border: 0.5px solid var(--border); padding: 4px; vertical-align: top;
+    height: 64px; min-width: 130px; }
+  .grille-table td.plage-cell { background: var(--cream); font-weight: 600; font-size: 11px;
+    text-align: center; vertical-align: middle; }
+  .cell-drop { transition: background 0.1s; }
+  .cell-drop.dragover { background: #eef4fb; }
+  .placed {
+    display: flex; flex-direction: column; gap: 1px; padding: 5px 7px; border-radius: 5px;
+    background: #eef4fb; border-left: 3px solid var(--blue); margin-bottom: 3px; font-size: 11px;
+    cursor: grab; position: relative;
+  }
+  .placed.conflit { background: #fef2f2; border-left-color: var(--danger); }
+  .placed .pg { font-weight: 600; }
+  .placed .pp { color: var(--muted); font-size: 10px; }
+  .placed .ps { color: var(--faint); font-size: 10px; font-style: italic; }
+  .placed .del { position: absolute; top: 2px; right: 4px; color: var(--faint);
+    cursor: pointer; font-size: 13px; line-height: 1; display: none; }
+  .placed:hover .del { display: block; }
+  .vue-tabs { display: flex; gap: 6px; }
+  .vue-tab { padding: 6px 14px; border-radius: 7px; border: 0.5px solid var(--border);
+    background: #fff; font-size: 13px; cursor: pointer; }
+  .vue-tab.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+    z-index: 200; align-items: center; justify-content: center; }
+  .modal-box { background: #fff; border-radius: 12px; padding: 24px; width: 440px; }
+  .modal-box h3 { font-size: 16px; margin-bottom: 12px; }
+  .conflit-list { background: #fef2f2; border: 0.5px solid #fecaca; border-radius: 8px;
+    padding: 12px; margin: 12px 0; font-size: 13px; color: #b91c1c; }
+  .conflit-list li { margin-left: 16px; margin-bottom: 4px; }
+  .salle-picker { margin: 12px 0; }
+  .badge-conflit-count { background: var(--danger); color: #fff; padding: 1px 7px;
+    border-radius: 10px; font-size: 11px; margin-left: 6px; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h2>Grille horaire</h2><p>Glissez les étiquettes ou cliquez pour placer</p></div>
+  <div class="vue-tabs">
+    <a href="{{ url_for('grille.index', vue='ecole') }}" class="vue-tab {% if vue=='ecole' %}active{% endif %}">Toute l'école</a>
+    <a href="{{ url_for('grille.index', vue='salle') }}" class="vue-tab {% if vue=='salle' %}active{% endif %}">Par salle</a>
+  </div>
+</div>
+
+{% if not plages %}
+<div class="card"><p class="empty">Configurez d'abord vos <a href="{{ url_for('config.index') }}">plages horaires</a>.</p></div>
+{% else %}
+
+<div class="grille-layout">
+  <!-- PANNEAU ÉTIQUETTES -->
+  <div class="panneau-etiquettes">
+    <div class="card" style="padding:12px">
+      <p class="card-title">Étiquettes à placer</p>
+      <p style="font-size:11px;color:var(--faint);margin-bottom:10px">Glisse vers la grille, ou clique puis clique une case.</p>
+      <div id="etiquettes-list">
+        {% for e in etiquettes %}
+        <div class="etiquette" draggable="true"
+          data-attribution="{{ e.attribution_id or '' }}"
+          data-groupe="{{ e.groupe_id }}"
+          data-prof="{{ e.professeur_id or '' }}"
+          data-label-groupe="{{ e.label_groupe }}"
+          data-label-prof="{{ e.label_prof }}"
+          style="border-left-color:{{ e.couleur }}">
+          <span class="eg">{{ e.label_groupe }}</span>
+          <span class="ep">{{ e.label_prof }}</span>
+        </div>
+        {% else %}
+        <p style="font-size:12px;color:var(--faint)">Aucune étiquette. Créez des groupes et attribuez des profs.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- GRILLE -->
+  <div style="overflow-x:auto">
+    {% if vue == 'salle' %}
+      <div style="margin-bottom:12px">
+        <select id="salle-filter" onchange="changeSalle()" style="max-width:260px">
+          {% for s in salles %}
+          <option value="{{ s.id }}" {% if salle_id==s.id %}selected{% endif %}>{{ s.nom }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    {% endif %}
+    <table class="grille-table">
+      <thead>
+        <tr>
+          <th class="plage-col">Plage</th>
+          {% for jour in jours %}<th>{{ jour|capitalize }}</th>{% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for plage in plages %}
+        <tr>
+          <td class="plage-cell">{{ plage.label }}<br><span style="font-weight:400;color:var(--muted)">{{ plage.heure_debut.strftime('%H:%M') }}–{{ plage.heure_fin.strftime('%H:%M') }}</span></td>
+          {% for jour in jours %}
+          <td class="cell-drop" data-jour="{{ jour }}" data-plage="{{ plage.id }}"></td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- MODAL CHOIX SALLE + CONFLITS -->
+<div class="modal-overlay" id="modal">
+  <div class="modal-box">
+    <h3 id="modal-title">Placer le cours</h3>
+    <div id="modal-info" style="font-size:13px;color:var(--muted)"></div>
+    <div class="salle-picker">
+      <label>Salle</label>
+      <select id="modal-salle">
+        <option value="">— Aucune salle —</option>
+        {% for s in salles %}<option value="{{ s.id }}" data-vestiaires="{{ 1 if s.partage_vestiaires else 0 }}">{{ s.nom }}</option>{% endfor %}
+      </select>
+    </div>
+    <div id="modal-conflits"></div>
+    <div class="form-actions">
+      <button class="btn" onclick="closeModal()">Annuler</button>
+      <button class="btn btn-primary" id="modal-confirm" onclick="confirmPlacement()">Placer</button>
+    </div>
+  </div>
+</div>
+
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+const VUE = "{{ vue }}";
+const SALLE_FILTER = {{ salle_id or 'null' }};
+const placements = {{ placements|tojson }};
+const isHorairiste = {{ 'true' if current_user.est_horairiste else 'false' }};
+
+let selectedEtiquette = null;   // étiquette sélectionnée par clic
+let pendingPlacement = null;    // données en attente de confirmation modal
+
+// --- Rendu des placements existants dans la grille ---
+function renderPlacements() {
+  document.querySelectorAll('.cell-drop').forEach(c => c.innerHTML = '');
+  placements.forEach(p => {
+    if (VUE === 'salle' && SALLE_FILTER && p.salle_id != SALLE_FILTER) return;
+    const cell = document.querySelector(`.cell-drop[data-jour="${p.jour}"][data-plage="${p.plage_id}"]`);
+    if (!cell) return;
+    cell.appendChild(renderPlaced(p));
+  });
+}
+
+function renderPlaced(p) {
+  const div = document.createElement('div');
+  div.className = 'placed' + (p.a_conflit ? ' conflit' : '');
+  div.draggable = isHorairiste;
+  div.dataset.id = p.id;
+  div.style.borderLeftColor = p.couleur || '#185fa5';
+  div.title = p.note_conflit || '';
+  div.innerHTML = `<span class="pg">${p.label_groupe}</span>` +
+    (p.label_prof ? `<span class="pp">${p.label_prof}</span>` : '') +
+    (p.label_salle ? `<span class="ps">${p.label_salle}</span>` : '') +
+    (isHorairiste ? `<span class="del" onclick="deletePlacement(event, ${p.id})">✕</span>` : '');
+  if (isHorairiste) {
+    div.addEventListener('dragstart', e => {
+      e.dataTransfer.setData('placement_id', p.id);
+      e.dataTransfer.setData('source', 'grid');
+    });
+  }
+  return div;
+}
+
+// --- Drag & drop depuis le panneau ---
+if (isHorairiste) {
+  document.querySelectorAll('.etiquette').forEach(et => {
+    et.addEventListener('dragstart', e => {
+      et.classList.add('dragging');
+      e.dataTransfer.setData('source', 'panel');
+      e.dataTransfer.setData('attribution', et.dataset.attribution);
+      e.dataTransfer.setData('groupe', et.dataset.groupe);
+      e.dataTransfer.setData('prof', et.dataset.prof);
+      e.dataTransfer.setData('label_groupe', et.dataset.labelGroupe);
+      e.dataTransfer.setData('label_prof', et.dataset.labelProf);
+    });
+    et.addEventListener('dragend', () => et.classList.remove('dragging'));
+
+    // Clic pour sélectionner
+    et.addEventListener('click', () => {
+      if (selectedEtiquette === et) {
+        et.classList.remove('selected');
+        selectedEtiquette = null;
+      } else {
+        document.querySelectorAll('.etiquette').forEach(x => x.classList.remove('selected'));
+        et.classList.add('selected');
+        selectedEtiquette = et;
+      }
+    });
+  });
+
+  document.querySelectorAll('.cell-drop').forEach(cell => {
+    cell.addEventListener('dragover', e => { e.preventDefault(); cell.classList.add('dragover'); });
+    cell.addEventListener('dragleave', () => cell.classList.remove('dragover'));
+    cell.addEventListener('drop', e => {
+      e.preventDefault();
+      cell.classList.remove('dragover');
+      const source = e.dataTransfer.getData('source');
+      if (source === 'grid') {
+        const pid = e.dataTransfer.getData('placement_id');
+        movePlacement(pid, cell.dataset.jour, cell.dataset.plage);
+      } else {
+        openPlacementModal({
+          attribution_id: e.dataTransfer.getData('attribution') || null,
+          groupe_id: e.dataTransfer.getData('groupe'),
+          professeur_id: e.dataTransfer.getData('prof') || null,
+          label_groupe: e.dataTransfer.getData('label_groupe'),
+          label_prof: e.dataTransfer.getData('label_prof'),
+          jour: cell.dataset.jour,
+          plage_id: cell.dataset.plage
+        });
+      }
+    });
+
+    // Clic sur case pour placer l'étiquette sélectionnée
+    cell.addEventListener('click', () => {
+      if (!selectedEtiquette) return;
+      openPlacementModal({
+        attribution_id: selectedEtiquette.dataset.attribution || null,
+        groupe_id: selectedEtiquette.dataset.groupe,
+        professeur_id: selectedEtiquette.dataset.prof || null,
+        label_groupe: selectedEtiquette.dataset.labelGroupe,
+        label_prof: selectedEtiquette.dataset.labelProf,
+        jour: cell.dataset.jour,
+        plage_id: cell.dataset.plage
+      });
+    });
+  });
+}
+
+// --- Modal de placement ---
+function openPlacementModal(data) {
+  pendingPlacement = data;
+  document.getElementById('modal-title').textContent = 'Placer : ' + data.label_groupe;
+  document.getElementById('modal-info').textContent =
+    data.label_prof + ' · ' + capitalize(data.jour);
+  document.getElementById('modal-conflits').innerHTML = '';
+  // Présélectionner la salle filtrée en vue salle
+  if (VUE === 'salle' && SALLE_FILTER) {
+    document.getElementById('modal-salle').value = SALLE_FILTER;
+  } else {
+    document.getElementById('modal-salle').value = '';
+  }
+  document.getElementById('modal').style.display = 'flex';
+}
+
+function closeModal() {
+  document.getElementById('modal').style.display = 'none';
+  pendingPlacement = null;
+}
+
+async function confirmPlacement() {
+  if (!pendingPlacement) return;
+  const salleId = document.getElementById('modal-salle').value || null;
+  const payload = {
+    attribution_id: pendingPlacement.attribution_id,
+    groupe_id: pendingPlacement.groupe_id,
+    professeur_id: pendingPlacement.professeur_id,
+    salle_id: salleId,
+    jour: pendingPlacement.jour,
+    plage_id: pendingPlacement.plage_id
+  };
+
+  // Vérifier les conflits
+  const verif = await fetch("{{ url_for('grille.api_verifier') }}", {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(payload)
+  }).then(r => r.json());
+
+  if (verif.conflits.length > 0) {
+    const box = document.getElementById('modal-conflits');
+    box.innerHTML = '<div class="conflit-list"><strong>⚠ Conflits détectés :</strong><ul>' +
+      verif.conflits.map(c => `<li>${c}</li>`).join('') +
+      '</ul><p style="margin-top:6px">Placer quand même ?</p></div>';
+    document.getElementById('modal-confirm').textContent = 'Placer malgré tout';
+    // Au prochain clic, on force le placement
+    document.getElementById('modal-confirm').onclick = () => doPlace(payload);
+    return;
+  }
+  doPlace(payload);
+}
+
+async function doPlace(payload) {
+  const res = await fetch("{{ url_for('grille.api_placer') }}", {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(payload)
+  }).then(r => r.json());
+
+  // Ajouter à la liste locale
+  const g = document.querySelector(`.etiquette[data-groupe="${payload.groupe_id}"]`);
+  placements.push({
+    id: res.id, jour: payload.jour, plage_id: parseInt(payload.plage_id),
+    salle_id: payload.salle_id ? parseInt(payload.salle_id) : null,
+    groupe_id: parseInt(payload.groupe_id),
+    professeur_id: payload.professeur_id ? parseInt(payload.professeur_id) : null,
+    label_groupe: pendingPlacement.label_groupe,
+    label_prof: pendingPlacement.label_prof,
+    label_salle: res.label_salle,
+    couleur: g ? g.style.borderLeftColor : '#185fa5',
+    a_conflit: res.a_conflit, note_conflit: res.note_conflit
+  });
+
+  // Réinitialiser la sélection
+  if (selectedEtiquette) { selectedEtiquette.classList.remove('selected'); selectedEtiquette = null; }
+  document.getElementById('modal-confirm').textContent = 'Placer';
+  document.getElementById('modal-confirm').onclick = confirmPlacement;
+  closeModal();
+  renderPlacements();
+}
+
+async function movePlacement(pid, jour, plageId) {
+  const p = placements.find(x => x.id == pid);
+  if (!p) return;
+  const payload = {
+    placement_id: parseInt(pid),
+    attribution_id: null,
+    groupe_id: p.groupe_id, professeur_id: p.professeur_id,
+    salle_id: p.salle_id, jour: jour, plage_id: plageId
+  };
+  const res = await fetch("{{ url_for('grille.api_placer') }}", {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(payload)
+  }).then(r => r.json());
+  p.jour = jour; p.plage_id = parseInt(plageId);
+  p.a_conflit = res.a_conflit; p.note_conflit = res.note_conflit;
+  renderPlacements();
+}
+
+async function deletePlacement(ev, pid) {
+  ev.stopPropagation();
+  if (!confirm('Retirer ce cours de la grille ?')) return;
+  await fetch("{{ url_for('grille.index') }}api/supprimer/" + pid, {method: 'POST'});
+  const idx = placements.findIndex(x => x.id == pid);
+  if (idx >= 0) placements.splice(idx, 1);
+  renderPlacements();
+}
+
+function changeSalle() {
+  const sid = document.getElementById('salle-filter').value;
+  window.location = "{{ url_for('grille.index') }}?vue=salle&salle_id=" + sid;
+}
+
+function capitalize(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+renderPlacements();
+</script>
+{% endblock %}

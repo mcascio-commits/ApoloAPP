@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block title %}Tableau de bord{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h2>Tableau de bord</h2><p>Vue d'ensemble d'Apollo</p></div>
+  <a href="{{ url_for('grille.index') }}" class="btn btn-primary">Ouvrir la grille →</a>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px">
+  <div class="card" style="text-align:center">
+    <div style="font-size:30px;font-weight:700;color:var(--blue)">{{ nb_groupes }}</div>
+    <div style="color:var(--muted);font-size:12px">Groupes</div>
+  </div>
+  <div class="card" style="text-align:center">
+    <div style="font-size:30px;font-weight:700;color:var(--blue)">{{ nb_profs }}</div>
+    <div style="color:var(--muted);font-size:12px">Professeurs</div>
+  </div>
+  <div class="card" style="text-align:center">
+    <div style="font-size:30px;font-weight:700;color:var(--blue)">{{ nb_salles }}</div>
+    <div style="color:var(--muted);font-size:12px">Salles</div>
+  </div>
+  <div class="card" style="text-align:center">
+    <div style="font-size:30px;font-weight:700;color:{% if nb_conflits %}var(--danger){% else %}var(--green){% endif %}">{{ nb_conflits }}</div>
+    <div style="color:var(--muted);font-size:12px">Conflits</div>
+  </div>
+</div>
+
+<div class="card">
+  <p class="card-title">Avancement du placement</p>
+  <div style="display:flex;align-items:center;gap:16px">
+    <div style="flex:1">
+      <div style="background:var(--cream);border-radius:20px;height:14px;overflow:hidden">
+        {% set pct = (nb_placements / total_a_placer * 100) if total_a_placer else 0 %}
+        <div style="background:var(--blue);height:100%;width:{{ pct if pct <= 100 else 100 }}%"></div>
+      </div>
+    </div>
+    <div style="font-size:13px;color:var(--muted)">{{ nb_placements }} / {{ total_a_placer }} créneaux placés</div>
+  </div>
+</div>
+
+<div class="card">
+  <p class="card-title">Pour commencer</p>
+  <ol style="padding-left:20px;color:#374151;font-size:13px;line-height:2">
+    <li>Configurez vos <a href="{{ url_for('config.index') }}">plages horaires et demi-jours</a></li>
+    <li>Créez vos <a href="{{ url_for('salles.liste') }}">salles</a>, <a href="{{ url_for('profs.liste') }}">profs</a> et <a href="{{ url_for('groupes.liste') }}">groupes</a></li>
+    <li>Posez vos <a href="{{ url_for('contraintes.index') }}">contraintes</a> (indisponibilités, blocages)</li>
+    <li>Placez vos étiquettes sur la <a href="{{ url_for('grille.index') }}">grille horaire</a></li>
+    <li>Vérifiez le <a href="{{ url_for('recap.index') }}">récapitulatif</a> et <a href="{{ url_for('export.index') }}">exportez</a></li>
+  </ol>
+</div>
+{% endblock %}

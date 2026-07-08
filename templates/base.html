@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}{% endblock %} · Apollo</title>
+  <style>
+    :root {
+      --cream: #f5f4f0;
+      --blue: #185fa5;
+      --blue-dark: #134d85;
+      --border: #e2e0da;
+      --muted: #6b7280;
+      --faint: #9ca3af;
+      --danger: #dc2626;
+      --amber: #d97706;
+      --green: #16a34a;
+      --card: #ffffff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--cream);
+      color: #1f2937;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    a { color: var(--blue); text-decoration: none; }
+    .layout { display: flex; min-height: 100vh; }
+    nav.sidebar {
+      width: 220px; background: var(--card); border-right: 0.5px solid var(--border);
+      padding: 20px 0; position: fixed; height: 100vh; overflow-y: auto;
+    }
+    .logo { font-size: 20px; font-weight: 700; color: var(--blue); padding: 0 20px 20px; }
+    .logo span { color: var(--amber); }
+    .nav-section { font-size: 11px; text-transform: uppercase; color: var(--faint);
+      padding: 16px 20px 6px; font-weight: 600; letter-spacing: 0.04em; }
+    .nav-link { display: flex; align-items: center; gap: 10px; padding: 9px 20px;
+      color: #374151; font-size: 13.5px; transition: background 0.1s; }
+    .nav-link svg { width: 17px; height: 17px; flex-shrink: 0; }
+    .nav-link:hover { background: var(--cream); }
+    .nav-link.active { background: #eef4fb; color: var(--blue); font-weight: 500;
+      border-right: 2px solid var(--blue); }
+    main { flex: 1; margin-left: 220px; padding: 28px 32px; max-width: 1400px; }
+    .page-header { display: flex; justify-content: space-between; align-items: flex-start;
+      margin-bottom: 22px; }
+    .page-header h2 { font-size: 20px; font-weight: 600; }
+    .page-header p { color: var(--muted); font-size: 13px; margin-top: 2px; }
+    .card { background: var(--card); border: 0.5px solid var(--border); border-radius: 10px;
+      padding: 18px; margin-bottom: 16px; }
+    .card-title { font-size: 13px; font-weight: 600; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; }
+    th { text-align: left; font-size: 11px; text-transform: uppercase; color: var(--faint);
+      font-weight: 600; padding: 8px 10px; border-bottom: 0.5px solid var(--border); }
+    td { padding: 9px 10px; border-bottom: 0.5px solid var(--border); font-size: 13px; }
+    tr:last-child td { border-bottom: none; }
+    label { display: block; font-size: 12px; font-weight: 500; color: #374151;
+      margin: 10px 0 4px; }
+    input, select, textarea { width: 100%; padding: 8px 10px; border: 0.5px solid var(--border);
+      border-radius: 7px; font-size: 13px; font-family: inherit; background: #fff; }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--blue); }
+    .checkbox-label { display: flex; align-items: center; gap: 8px; font-size: 13px;
+      font-weight: 400; margin: 8px 0; cursor: pointer; }
+    .checkbox-label input { width: auto; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+    .form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px;
+      border: 0.5px solid var(--border); border-radius: 7px; background: #fff;
+      color: #374151; font-size: 13px; cursor: pointer; font-family: inherit; }
+    .btn:hover { background: var(--cream); }
+    .btn-primary { background: var(--blue); color: #fff; border-color: var(--blue); }
+    .btn-primary:hover { background: var(--blue-dark); }
+    .btn-danger { color: var(--danger); }
+    .btn-danger:hover { background: #fef2f2; }
+    .btn-sm { padding: 4px 9px; font-size: 12px; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 11px;
+      font-weight: 500; }
+    .badge-blue { background: #eef4fb; color: var(--blue); }
+    .badge-green { background: #f0fdf4; color: var(--green); }
+    .badge-amber { background: #fffbeb; color: var(--amber); }
+    .badge-gray { background: #f3f4f6; color: var(--muted); }
+    .badge-red { background: #fef2f2; color: var(--danger); }
+    .flash { padding: 11px 14px; border-radius: 8px; margin-bottom: 14px; font-size: 13px; }
+    .flash-success { background: #f0fdf4; color: #15803d; border: 0.5px solid #bbf7d0; }
+    .flash-danger { background: #fef2f2; color: #b91c1c; border: 0.5px solid #fecaca; }
+    .flash-warning { background: #fffbeb; color: #b45309; border: 0.5px solid #fde68a; }
+    .empty { text-align: center; color: var(--muted); padding: 30px; }
+  </style>
+  {% block head_extra %}{% endblock %}
+</head>
+<body>
+{% if current_user.is_authenticated %}
+<div class="layout">
+  <nav class="sidebar">
+    <div class="logo">Apoll<span>o</span></div>
+
+    <a href="{{ url_for('dashboard.index') }}" class="nav-link {% if request.endpoint == 'dashboard.index' %}active{% endif %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      Tableau de bord
+    </a>
+
+    <a href="{{ url_for('grille.index') }}" class="nav-link {% if 'grille' in request.endpoint %}active{% endif %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>
+      Grille horaire
+    </a>
+
+    <a href="{{ url_for('recap.index') }}" class="nav-link {% if 'recap' in request.endpoint %}active{% endif %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 17V9M12 17V5M15 17v-3"/><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
+      Récapitulatif
+    </a>
+
+    <div class="nav-section">Données</div>
+    <a href="{{ url_for('groupes.liste') }}" class="nav-link {% if 'groupes' in request.endpoint %}active{% endif %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      Groupes
+    </a>
+    <a href="{{ url_for('profs.liste') }}" class="nav-link {% if 'profs' in request.endpoint %}active{% endif %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      Professeurs
+    </a>
+    <a href="{{ url_for('salles.liste') }}" class="nav-link {% if 'salles' in request.endpoint %}active{% endif %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4"/></svg>
+      Salles
+    </a>
+    <a href="{{ url_for('niveaux.liste') }}" class="nav-link {% if 'niveaux' in request.endpoint %}active{% endif %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+      Niveaux
+    </a>
+
+    <div class="nav-section">Configuration</div>
+    <a href="{{ url_for('config.index') }}" class="nav-link {% if 'config' in request.endpoint %}active{% endif %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M12 1v6m0 6v6M4.2 4.2l4.3 4.3m7 7l4.3 4.3M1 12h6m6 0h6M4.2 19.8l4.3-4.3m7-7l4.3-4.3"/></svg>
+      Plages & demi-jours
+    </a>
+    <a href="{{ url_for('contraintes.index') }}" class="nav-link {% if 'contraintes' in request.endpoint %}active{% endif %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      Contraintes
+    </a>
+
+    <div class="nav-section">Export</div>
+    <a href="{{ url_for('export.index') }}" class="nav-link {% if 'export' in request.endpoint %}active{% endif %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+      Exporter
+    </a>
+
+    <div style="border-top:0.5px solid var(--border);margin-top:16px;padding:14px 20px">
+      <div style="font-size:12px;color:var(--muted)">{{ current_user.nom }}</div>
+      <div style="font-size:11px;color:var(--faint)">{{ 'Horairiste' if current_user.est_horairiste else 'Consultation' }}</div>
+      <a href="{{ url_for('auth.logout') }}" style="font-size:12px;display:inline-block;margin-top:6px">Déconnexion</a>
+    </div>
+  </nav>
+
+  <main>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="flash flash-{{ category }}">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% else %}
+  {% block content_auth %}{% endblock %}
+{% endif %}
+{% block scripts %}{% endblock %}
+</body>
+</html>

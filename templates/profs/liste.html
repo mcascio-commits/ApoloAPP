@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}Professeurs{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h2>Professeurs</h2><p>{{ profs|length }} prof(s)</p></div>
+  {% if current_user.est_horairiste %}<a href="{{ url_for('profs.ajouter') }}" class="btn btn-primary">+ Ajouter</a>{% endif %}
+</div>
+<div class="card" style="padding:0">
+<table>
+<thead><tr><th>Nom</th><th>Email</th><th>Heures attribuées</th><th>Demi-jours libres</th><th></th></tr></thead>
+<tbody>
+{% for p in profs %}
+<tr>
+  <td><strong>{{ p.nom_complet }}</strong></td>
+  <td style="color:var(--muted);font-size:12px">{{ p.email or '—' }}</td>
+  <td>{{ p.heures_attribuees }}h</td>
+  <td>{{ p.nb_demi_jours_poses }} / {{ p.nb_demi_jours_libres }}</td>
+  <td>
+  {% if current_user.est_horairiste %}
+    <a href="{{ url_for('profs.modifier', id=p.id) }}" class="btn btn-sm">Modifier</a>
+    <form method="POST" action="{{ url_for('profs.supprimer', id=p.id) }}" style="display:inline"><button class="btn btn-sm btn-danger" onclick="return confirm('Désactiver ?')">✕</button></form>
+  {% endif %}
+  </td>
+</tr>
+{% else %}<tr><td colspan="5" class="empty">Aucun prof.</td></tr>{% endfor %}
+</tbody>
+</table>
+</div>
+{% endblock %}
