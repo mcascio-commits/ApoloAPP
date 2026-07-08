@@ -41,6 +41,8 @@ def create_app():
     from routes.contraintes import contraintes_bp
     from routes.recap import recap_bp
     from routes.export import export_bp
+    from routes.users import users_bp
+    from routes.periodes import periodes_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(dashboard_bp)
@@ -53,6 +55,8 @@ def create_app():
     app.register_blueprint(contraintes_bp, url_prefix='/contraintes')
     app.register_blueprint(recap_bp, url_prefix='/recap')
     app.register_blueprint(export_bp, url_prefix='/export')
+    app.register_blueprint(users_bp, url_prefix='/utilisateurs')
+    app.register_blueprint(periodes_bp, url_prefix='/periodes')
 
     @app.route('/')
     def index():
@@ -118,6 +122,13 @@ def _init_donnees_base():
         ]
         for nom, type_, vest, couleur in salles:
             db.session.add(Salle(nom=nom, type=type_, partage_vestiaires=vest, couleur=couleur))
+
+    from models import Periode, Config
+    if Periode.query.count() == 0:
+        for i in range(1, 6):
+            db.session.add(Periode(numero=i, nom=f'Période {i}'))
+    if Config.query.filter_by(cle='nb_periodes').first() is None:
+        db.session.add(Config(cle='nb_periodes', valeur='5'))
 
     db.session.commit()
     print('✓ Données de base initialisées')

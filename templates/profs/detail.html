@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% block title %}{{ prof.nom_complet }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h2>{{ prof.nom_complet }}</h2><p>Détail des périodes données</p></div>
+  <div style="display:flex;gap:6px">
+    {% if current_user.est_horairiste %}<a href="{{ url_for('profs.modifier', id=prof.id) }}" class="btn">Modifier</a>{% endif %}
+    <a href="{{ url_for('profs.liste') }}" class="btn">← Retour</a>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px">
+  <div class="card" style="text-align:center">
+    <div style="font-size:26px;font-weight:700;color:var(--blue)">{{ prof.heures_attribuees }}h</div>
+    <div style="color:var(--muted);font-size:12px">Heures attribuées</div>
+  </div>
+  <div class="card" style="text-align:center">
+    <div style="font-size:26px;font-weight:700;color:var(--blue)">{{ details|length }}</div>
+    <div style="color:var(--muted);font-size:12px">Groupes</div>
+  </div>
+  <div class="card" style="text-align:center">
+    <div style="font-size:26px;font-weight:700;color:#0891b2">{{ prof.heures_accomp_natation }}h</div>
+    <div style="color:var(--muted);font-size:12px">🏊 Natation ({{ nb_acc_nat }} placé(s))</div>
+  </div>
+  <div class="card" style="text-align:center">
+    <div style="font-size:26px;font-weight:700;color:#ea580c">{{ prof.heures_accomp_escalade }}h</div>
+    <div style="color:var(--muted);font-size:12px">🧗 Escalade ({{ nb_acc_esc }} placé(s))</div>
+  </div>
+</div>
+
+<div class="card">
+  <p class="card-title">Périodes données par groupe</p>
+  <table>
+  <thead><tr><th>Groupe</th><th>Niveau</th><th>Type de cours</th><th>Public</th><th>Heures</th><th>Placées</th></tr></thead>
+  <tbody>
+  {% for d in details %}
+  <tr>
+    <td><strong>{{ d.groupe.nom }}</strong>{% if d.groupe.classes_associees %}<br><span style="font-size:11px;color:var(--faint)">{{ d.groupe.classes_associees }}</span>{% endif %}</td>
+    <td>{{ d.groupe.niveau.nom if d.groupe.niveau else '—' }}</td>
+    <td>{{ d.type_cours or '—' }}</td>
+    <td>{{ d.public or '—' }}</td>
+    <td>{{ d.heures }}h</td>
+    <td>{% if d.places >= d.heures %}<span class="badge badge-green">{{ d.places }}</span>{% else %}<span class="badge badge-amber">{{ d.places }}</span>{% endif %}</td>
+  </tr>
+  {% else %}<tr><td colspan="6" class="empty">Aucune attribution.</td></tr>{% endfor %}
+  </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <p class="card-title">📅 Demi-jours de congé</p>
+  <p style="font-size:13px;color:var(--muted)">
+    {{ prof.nb_demi_jours_poses }} posé(s) sur {{ prof.nb_demi_jours_libres }} dû(s)
+    {% if prof.conges %}: {% for c in prof.conges %}<span class="badge badge-blue" style="margin:1px">{{ c.demi_jour.nom }}</span>{% endfor %}{% endif %}
+  </p>
+</div>
+{% endblock %}

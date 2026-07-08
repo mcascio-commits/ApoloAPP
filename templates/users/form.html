@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}{{ 'Modifier' if user else 'Ajouter' }} utilisateur{% endblock %}
+{% block content %}
+<div class="page-header"><div><h2>{{ 'Modifier — ' + user.nom if user else 'Ajouter un compte' }}</h2></div><a href="{{ url_for('users.liste') }}" class="btn">← Retour</a></div>
+
+<div style="display:grid;grid-template-columns:{% if user %}1fr 1fr{% else %}1fr{% endif %};gap:16px">
+<div class="card" style="max-width:460px">
+  <p class="card-title">📋 Informations</p>
+  <form method="POST" action="{{ url_for('users.modifier', id=user.id) if user else url_for('users.ajouter') }}">
+    <label>Nom complet</label><input type="text" name="nom" value="{{ user.nom if user else '' }}" required>
+    <label>Email</label><input type="email" name="email" value="{{ user.email if user else '' }}" required>
+    <label>Rôle</label>
+    <select name="role">
+      <option value="consultation" {% if user and user.role == 'consultation' %}selected{% endif %}>Lecture seule</option>
+      <option value="horairiste" {% if user and user.role == 'horairiste' %}selected{% endif %}>Admin</option>
+    </select>
+    {% if not user %}
+    <label>Mot de passe temporaire</label>
+    <input type="text" name="password" required minlength="8" value="">
+    <p style="font-size:11px;color:var(--faint);margin-top:4px">Min. 8 caractères. À communiquer à l'utilisateur.</p>
+    {% endif %}
+    <div class="form-actions"><a href="{{ url_for('users.liste') }}" class="btn">Annuler</a><button type="submit" class="btn btn-primary">{{ 'Mettre à jour' if user else 'Créer le compte' }}</button></div>
+  </form>
+</div>
+
+{% if user %}
+<div class="card" style="max-width:400px;align-self:start">
+  <p class="card-title">🔑 Réinitialiser le mot de passe</p>
+  <form method="POST" action="{{ url_for('users.reset_password', id=user.id) }}">
+    <label>Nouveau mot de passe temporaire</label>
+    <input type="text" name="password" required minlength="8">
+    <p style="font-size:11px;color:var(--faint);margin-top:4px">Min. 8 caractères. À communiquer à {{ user.nom }}.</p>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">Réinitialiser</button></div>
+  </form>
+</div>
+{% endif %}
+</div>
+{% endblock %}

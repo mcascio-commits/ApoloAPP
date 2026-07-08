@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+{% block title %}Périodes{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h2>Périodes & rotation</h2><p>Salles et accompagnateurs par période (le créneau reste fixe)</p></div>
+</div>
+
+{% if current_user.est_horairiste %}
+<div class="card" style="max-width:400px">
+  <form method="POST" action="{{ url_for('periodes.config_nb') }}" style="display:flex;gap:10px;align-items:flex-end">
+    <div style="flex:1"><label>Nombre de périodes dans l'année</label>
+    <input type="number" name="nb_periodes" value="{{ periodes|length }}" min="1" max="12"></div>
+    <button type="submit" class="btn btn-primary">Appliquer</button>
+  </form>
+</div>
+{% endif %}
+
+{% if periodes %}
+<div style="margin:16px 0;display:flex;gap:6px;flex-wrap:wrap">
+  {% for p in periodes %}
+  <a href="{{ url_for('periodes.index', periode_id=p.id) }}"
+     class="vue-tab {% if periode and p.id==periode.id %}active{% endif %}"
+     style="padding:6px 14px;border-radius:7px;border:0.5px solid var(--border);{% if periode and p.id==periode.id %}background:var(--blue);color:#fff{% else %}background:#fff{% endif %}">
+    {{ p.nom }}
+  </a>
+  {% endfor %}
+</div>
+
+<div class="card" style="padding:0">
+<table>
+<thead><tr><th>Créneau</th><th>Groupe</th><th>Prof</th><th>Salle de base</th><th>Salle en {{ periode.nom }}</th><th>Accompagnateur</th></tr></thead>
+<tbody>
+{% for l in lignes %}
+<tr>
+  <td style="font-size:12px">{{ l.jour|capitalize }} · {{ l.plage }}</td>
+  <td><strong>{{ l.groupe }}</strong></td>
+  <td style="font-size:12px">{{ l.prof }}</td>
+  <td style="font-size:12px;color:var(--muted)">{{ l.salle_base }}</td>
+  <td>
+    <select onchange="setPeriode({{ l.placement_id }}, this.value, null, this)" style="font-size:12px;padding:4px 6px">
+      <option value="">— Salle de base —</option>
+      {% for s in salles %}<option value="{{ s.id }}" {% if l.salle_eff_id==s.id and l.a_override %}selected{% endif %}>{{ s.nom }}</option>{% endfor %}
+    </select>
+  </td>
+  <td>
+    <select onchange="setPeriode({{ l.placement_id }}, null, this.value, this)" style="font-size:12px;padding:4px 6px">
+      <option value="">— Aucun —</option>
+      {% for pr in profs %}<option value="{{ pr.id }}" {% if l.acc_id==pr.id %}selected{% endif %}>{{ pr.nom_complet }}</option>{% endfor %}
+    </select>
+  </td>
+</tr>
+{% else %}<tr><td colspan="6" class="empty">Aucun cours placé. Placez d'abord sur la grille.</td></tr>{% endfor %}
+</tbody>
+</table>
+</div>
+{% else %}
+<div class="card"><p class="empty">Configurez le nombre de périodes ci-dessus.</p></div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+const PERIODE_ID = {{ periode_id or 'null' }};
+// mémorise salle + acc courants par ligne
+const state = {};
+{% for l in lignes %}state[{{ l.placement_id }}] = {salle: {{ l.salle_eff_id if l.a_override and l.salle_eff_id else 'null' }}, acc: {{ l.acc_id or 'null' }}};{% endfor %}
+
+async function setPeriode(pid, salleVal, accVal, el) {
+  if (salleVal !== null) state[pid].salle = salleVal || null;
+  if (accVal !== null) state[pid].acc = accVal || null;
+  await fetch("{{ url_for('periodes.api_set') }}", {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({placement_id: pid, periode_id: PERIODE_ID,
+      salle_id: state[pid].salle, accompagnant_id: state[pid].acc})
+  });
+  el.style.borderColor = 'var(--green)';
+  setTimeout(() => el.style.borderColor = '', 800);
+}
+</script>
+{% endblock %}

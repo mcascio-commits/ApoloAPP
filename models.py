@@ -84,6 +84,8 @@ class Professeur(db.Model):
     prenom = db.Column(db.String(100), nullable=False)
     email = db.Column(db.String(150))
     nb_demi_jours_libres = db.Column(db.Integer, default=0)  # demi-jours de congé dûs
+    heures_accomp_natation = db.Column(db.Numeric(4, 1), default=0)
+    heures_accomp_escalade = db.Column(db.Numeric(4, 1), default=0)
     actif = db.Column(db.Boolean, default=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
@@ -218,6 +220,8 @@ class Placement(db.Model):
     plage_id = db.Column(db.Integer, db.ForeignKey('plages.id'), nullable=False)
     a_conflit = db.Column(db.Boolean, default=False)   # placé malgré une alerte
     note_conflit = db.Column(db.Text)
+    type_accompagnement = db.Column(db.String(20))     # 'natation' / 'escalade' / None (cours normal)
+    bloc_uid = db.Column(db.String(40))                # identifiant partagé par les placements d'un même groupe/créneau
     annee_scolaire = db.Column(db.String(9), default=ANNEE_SCOLAIRE)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
@@ -234,6 +238,42 @@ class Placement(db.Model):
 # ============================================================
 # UTILISATEURS
 # ============================================================
+
+class Periode(db.Model):
+    """Periode de l annee scolaire (rotation salles/accompagnateurs)."""
+    __tablename__ = 'periodes'
+    id = db.Column(db.Integer, primary_key=True)
+    numero = db.Column(db.Integer, nullable=False)
+    nom = db.Column(db.String(50))
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def __repr__(self):
+        return f'<Periode {self.numero}>'
+
+
+class PlacementPeriode(db.Model):
+    """Override de salle/accompagnateur pour un placement sur une periode donnee."""
+    __tablename__ = 'placements_periodes'
+    id = db.Column(db.Integer, primary_key=True)
+    placement_id = db.Column(db.Integer, db.ForeignKey('placements.id'), nullable=False)
+    periode_id = db.Column(db.Integer, db.ForeignKey('periodes.id'), nullable=False)
+    salle_id = db.Column(db.Integer, db.ForeignKey('salles.id'))
+    professeur_accompagnant_id = db.Column(db.Integer, db.ForeignKey('professeurs.id'))
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    placement = db.relationship('Placement', backref='overrides_periodes')
+    periode = db.relationship('Periode')
+    salle = db.relationship('Salle')
+    accompagnant = db.relationship('Professeur')
+
+
+class Config(db.Model):
+    """Configuration globale cle-valeur."""
+    __tablename__ = 'config'
+    id = db.Column(db.Integer, primary_key=True)
+    cle = db.Column(db.String(50), unique=True, nullable=False)
+    valeur = db.Column(db.String(200))
+
 
 class Utilisateur(db.Model, UserMixin):
     __tablename__ = 'utilisateurs'
